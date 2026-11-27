@@ -1,7 +1,27 @@
 import Link from "next/link";
 import { footerColumns } from "@/lib/content/links";
 
-export default function SiteFooter() {
+export default function SiteFooter({ compact = false }: { compact?: boolean }) {
+  if (compact) {
+    return (
+      <footer className="site-footer site-footer-compact">
+        <nav className="compact-footer-nav" aria-label="Essential site links">
+          <Link href="/">Home</Link>
+          <Link href="/image-tools">Image tools</Link>
+          <Link href="/pdf-tools">PDF tools</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/refund">Refunds</Link>
+          <a href="mailto:support@filekind.tech">Support</a>
+        </nav>
+        <div className="compact-footer-bottom">
+          <p>ClickUp messages are processed in your browser and are not stored by Filekind.</p>
+          <span>© 2026 Filekind</span>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="site-footer">
       <div className="footer-grid">

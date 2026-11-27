@@ -21,6 +21,7 @@ export default function ClickUpChatToPdfPage() {
   return (
     <ToolLayout
       active="info"
+      compactFooter
       breadcrumbs={[
         { name: "Home", href: "/" },
         { name: "ClickUp Chat to PDF" },

@@ -653,68 +653,6 @@ h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; line-height: 1.
 @media (max-width: 480px) {
   .home-hero { padding: 28px 20px; }
   .home-hero h1 { font-size: 38px; }
-
-  .clickup-page { position: relative; }
-  .clickup-intro { margin: 0 0 24px; }
-  .clickup-panel { margin: 0 0 18px; }
-  .clickup-panel .panel-heading { align-items: center; }
-  .clickup-panel .panel-heading .eyebrow { margin-bottom: 7px; }
-  .clickup-plan-badge, .clickup-trial-mark { background: #fff5dc; border-radius: 999px; color: #8c6313; display: inline-flex; flex: 0 0 auto; font-size: 11px; font-weight: 800; letter-spacing: .07em; padding: 7px 10px; }
-  .clickup-plan-badge.is-pro { background: #eaf8ef; color: #217346; }
-  .clickup-fields, .clickup-license-form { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .clickup-fields label, .clickup-license-form label, .clickup-proxy label { min-width: 0; }
-  .clickup-fields .text-input, .clickup-license-form .text-input, .clickup-proxy .text-input { max-width: none; }
-  .clickup-actions, .clickup-export-actions, .clickup-pagination { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-  .clickup-actions > *, .clickup-export-actions > * { flex: 1 1 175px; }
-  .clickup-actions .primary-button, .clickup-export-actions .primary-button { width: auto; }
-  .clickup-buy-link { align-items: center; display: inline-flex; justify-content: center; text-align: center; }
-  .clickup-workspace-select { display: block; margin-top: 16px; }
-  .clickup-workspace-select .select-input, .clickup-select { max-width: none; }
-  .clickup-proxy { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
-  .clickup-proxy summary { color: var(--blue); cursor: pointer; font-size: 14px; font-weight: 700; }
-  .clickup-proxy label { display: block; margin-top: 14px; }
-  .clickup-proxy .small-note { margin: 9px 0 0; }
-  .clickup-security-note { margin: 16px 0 0; }
-  .clickup-load-messages { margin-top: 16px; max-width: 280px; }
-  .clickup-result { margin-top: 22px; }
-  .clickup-result h2 { margin: 0; }
-  .clickup-trial-note { background: #fff8e8; border: 1px solid #f1dfb2; border-radius: 7px; color: #755a1e; font-size: 14px; line-height: 1.5; margin: 16px 0 0; padding: 12px 14px; }
-  .clickup-pagination { border-top: 1px solid var(--line); padding-top: 14px; }
-  .clickup-end-note { margin: 14px 0 0; }
-  .clickup-transcript { border-top: 1px solid var(--line); margin-top: 20px; }
-  .clickup-message { border-bottom: 1px solid var(--line); padding: 15px 2px; page-break-inside: avoid; }
-  .clickup-message header { align-items: baseline; display: flex; flex-wrap: wrap; gap: 5px 14px; justify-content: space-between; }
-  .clickup-message header strong { font-size: 15px; }
-  .clickup-message time { color: var(--muted); font-size: 12px; }
-  .clickup-message p { line-height: 1.6; margin: 9px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
-  .clickup-digest { background: var(--soft); border: 1px solid var(--line); border-radius: 7px; margin-top: 18px; padding: 13px 15px; }
-  .clickup-digest p { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; margin: 7px 0; overflow-wrap: anywhere; }
-  .clickup-digest small { color: var(--muted); }
-  .clickup-print-only { display: none; }
-  .clickup-license { margin-top: 22px; }
-  .clickup-license > .small-note { line-height: 1.6; margin: -4px 0 0; }
-  .clickup-license-form { margin-top: 16px; }
-  .clickup-license-form .clickup-actions { grid-column: 1 / -1; margin-top: 0; }
-  .clickup-faq { margin-bottom: 12px; }
-  .clickup-faq p { max-width: 78ch; }
-
-  @media (max-width: 600px) {
-    .clickup-fields, .clickup-license-form { grid-template-columns: 1fr; }
-    .clickup-license-form .clickup-actions { grid-column: auto; }
-    .clickup-actions, .clickup-export-actions { align-items: stretch; flex-direction: column; }
-    .clickup-actions > *, .clickup-export-actions > * { width: 100%; }
-  }
-
-  @media print {
-    @page { margin: 14mm; }
-    body * { visibility: hidden !important; }
-    .clickup-result, .clickup-result * { visibility: visible !important; }
-    .clickup-result { background: #fff; border: 0; left: 0; margin: 0; padding: 0; position: absolute; top: 0; width: 100%; }
-    .clickup-result .clickup-export-actions, .clickup-result .clickup-pagination, .clickup-result .clickup-trial-note { display: none !important; }
-    .clickup-result .clickup-print-watermark { color: #8c6313; display: block; font-size: 11px; margin-top: 18px; text-align: center; }
-    .clickup-message { break-inside: avoid; }
-    .clickup-digest { break-inside: avoid; }
-  }
   .home-hero-actions { align-items: stretch; flex-direction: column; }
   .hero-primary-cta { width: 100%; }
   .hero-secondary-cta { padding: 4px; text-align: center; }
@@ -735,4 +673,108 @@ h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; line-height: 1.
   .analytics-panel { padding: 16px; }
   .analytics-panel-heading { align-items: start; flex-direction: column; gap: 7px; }
   .analytics-date-range { font-size: 10px; }
+}
+
+.clickup-page { margin: 0 auto; max-width: 760px; }
+.clickup-intro { margin-bottom: 32px; max-width: 700px; }
+.clickup-intro h1 { margin-bottom: 13px; }
+.clickup-step-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 12px 30px rgba(20,33,58,.045); margin: 0 0 18px; padding: 26px; }
+.clickup-step-heading { align-items: flex-start; display: flex; gap: 14px; margin-bottom: 22px; }
+.clickup-step-heading > div { flex: 1; min-width: 0; }
+.clickup-step-number { align-items: center; background: #eef4ff; border-radius: 50%; color: var(--blue); display: inline-flex; flex: 0 0 36px; font-size: 14px; font-weight: 800; height: 36px; justify-content: center; margin-top: 1px; }
+.clickup-step-heading .eyebrow { margin-bottom: 5px; }
+.clickup-step-heading h2 { font-size: 23px; margin: 0; }
+.clickup-step-description { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 6px 0 0; }
+.clickup-plan-badge { background: #fff5dc; border-radius: 999px; color: #8c6313; flex: 0 0 auto; font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 7px 11px; }
+.clickup-plan-badge.is-pro { background: #eaf8ef; color: #217346; }
+.clickup-token-field, .clickup-workspace-select, .clickup-channel-field { display: block; max-width: 540px; }
+.clickup-token-field .text-input, .clickup-workspace-select .select-input, .clickup-channel-field .select-input { max-width: none; }
+.clickup-connect-button { margin-top: 14px; max-width: 290px; width: auto; }
+.clickup-workspace-select { margin-top: 20px; }
+.clickup-manual-workspace { align-items: end; display: grid; gap: 12px; grid-template-columns: minmax(0,1fr) auto; margin-top: 17px; max-width: 600px; }
+.clickup-manual-workspace .secondary-button { min-width: 180px; }
+.clickup-text-button { background: transparent; border: 0; color: var(--blue); cursor: pointer; font-size: 14px; font-weight: 700; padding: 9px 0; text-align: left; }
+.clickup-text-button:hover { color: var(--blue-dark); text-decoration: underline; text-underline-offset: 3px; }
+.clickup-proxy { border-top: 1px solid #edf0f5; margin-top: 20px; padding-top: 15px; }
+.clickup-proxy summary { color: var(--muted); cursor: pointer; font-size: 13px; font-weight: 700; }
+.clickup-proxy summary:hover { color: var(--blue); }
+.clickup-proxy label { display: block; margin-top: 14px; max-width: 540px; }
+.clickup-proxy .text-input { max-width: none; }
+.clickup-proxy .small-note { margin: 9px 0 0; max-width: 70ch; }
+.clickup-channel-field { max-width: 100%; }
+.clickup-channel-field .select-input { width: 100%; }
+.clickup-preview { border-top: 1px solid #edf0f5; margin-top: 23px; padding-top: 17px; }
+.clickup-preview-heading { align-items: baseline; display: flex; flex-wrap: wrap; gap: 8px 14px; justify-content: space-between; }
+.clickup-preview-heading h3 { font-size: 17px; margin: 0; overflow-wrap: anywhere; }
+.clickup-preview-heading span { color: var(--muted); font-size: 12px; }
+.clickup-trial-note { background: #fff8e8; border-radius: 6px; color: #755a1e; display: inline-block; font-size: 12px; margin: 11px 0 0; padding: 6px 9px; }
+.clickup-transcript { max-height: 480px; margin-top: 8px; overflow-y: auto; padding-right: 7px; }
+.clickup-message { border-bottom: 1px solid #edf0f5; padding: 15px 2px; page-break-inside: avoid; }
+.clickup-message:last-child { border-bottom: 0; }
+.clickup-message header { align-items: baseline; display: flex; flex-wrap: wrap; gap: 5px 14px; justify-content: space-between; }
+.clickup-message header strong { color: #263248; font-size: 14px; }
+.clickup-message time { color: #78849a; font-size: 12px; }
+.clickup-message p { color: #3e4b60; font-size: 14px; line-height: 1.6; margin: 7px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.clickup-empty-preview { background: #f8fafd; border: 1px dashed #dfe5ee; border-radius: 9px; color: var(--muted); font-size: 14px; margin: 20px 0 0; padding: 18px; text-align: center; }
+.clickup-pagination { align-items: center; border-top: 1px solid #edf0f5; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; padding-top: 13px; }
+.clickup-pagination .secondary-button { min-height: 38px; }
+.clickup-export-card { margin-top: 18px; }
+.clickup-export-actions { display: grid; gap: 10px; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 23px; }
+.clickup-export-actions > * { align-items: center; display: inline-flex; justify-content: center; min-height: 50px; text-align: center; width: 100%; }
+.clickup-digest { align-items: center; background: #f8fafd; border: 1px solid #edf0f5; border-radius: 8px; display: grid; gap: 5px 14px; grid-template-columns: auto minmax(0,1fr); margin-top: 17px; padding: 11px 13px; }
+.clickup-digest > span { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .06em; }
+.clickup-digest code { color: #3b4960; font-size: 11px; overflow-wrap: anywhere; }
+.clickup-print-only { display: none; }
+.clickup-pro-banner { align-items: center; background: #f7f9fc; border: 1px solid #e7ecf3; border-radius: 13px; display: flex; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; margin: 22px 0 12px; padding: 17px 20px; }
+.clickup-pro-banner > div { min-width: 0; }
+.clickup-pro-banner strong { color: #28354a; font-size: 14px; }
+.clickup-pro-banner p { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+.clickup-pro-banner .secondary-button { flex: 0 0 auto; min-height: 40px; }
+.clickup-pro-banner.is-pro { background: #f5faf6; border-color: #e3f0e7; }
+.clickup-pro-banner.is-pro .clickup-text-button { flex: 0 0 auto; }
+.clickup-modal-backdrop { align-items: center; background: rgba(20,33,58,.48); backdrop-filter: blur(3px); display: flex; inset: 0; justify-content: center; padding: 18px; position: fixed; z-index: 20; }
+.clickup-pro-modal { background: #fff; border: 1px solid #e2e8f0; border-radius: 17px; box-shadow: 0 24px 70px rgba(20,33,58,.2); max-width: 450px; padding: 30px; position: relative; width: 100%; }
+.clickup-pro-modal h2 { font-size: 25px; margin: 0; }
+.clickup-pro-modal .eyebrow { margin-bottom: 8px; }
+.clickup-modal-close { background: transparent; border: 0; border-radius: 6px; color: var(--muted); cursor: pointer; font-size: 27px; height: 36px; line-height: 1; position: absolute; right: 14px; top: 13px; width: 36px; }
+.clickup-modal-close:hover { background: var(--soft); color: var(--ink); }
+.clickup-buy-link { align-items: center; display: flex; justify-content: center; margin-top: 20px; min-height: 44px; text-align: center; }
+.clickup-modal-divider { align-items: center; color: #8792a5; display: flex; font-size: 11px; gap: 12px; margin: 19px 0 13px; text-transform: uppercase; }
+.clickup-modal-divider::before, .clickup-modal-divider::after { background: #e8edf3; content: ""; flex: 1; height: 1px; }
+.clickup-license-form { display: grid; gap: 13px; }
+.clickup-license-form .text-input { max-width: none; }
+.clickup-license-form .primary-button { margin-top: 2px; }
+.clickup-modal-note { color: #8792a5; font-size: 11px; line-height: 1.5; margin: 16px 0 0; }
+.site-footer-compact { margin: 25px auto 0; max-width: 816px; padding: 21px 28px 24px; }
+.compact-footer-nav { align-items: center; display: flex; flex-wrap: wrap; gap: 8px 19px; }
+.compact-footer-nav a { color: var(--muted); font-size: 13px; }
+.compact-footer-nav a:hover { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+.compact-footer-bottom { align-items: baseline; border-top: 1px solid var(--line); color: var(--muted); display: flex; flex-wrap: wrap; font-size: 11px; gap: 8px 16px; justify-content: space-between; margin-top: 15px; padding-top: 12px; }
+.compact-footer-bottom p { margin: 0; }
+
+@media (max-width: 600px) {
+  .clickup-step-card { border-radius: 13px; padding: 20px 17px; }
+  .clickup-step-heading { gap: 11px; margin-bottom: 19px; }
+  .clickup-step-heading h2 { font-size: 21px; }
+  .clickup-manual-workspace { grid-template-columns: 1fr; }
+  .clickup-manual-workspace .secondary-button { width: 100%; }
+  .clickup-connect-button { max-width: none; width: 100%; }
+  .clickup-export-actions { grid-template-columns: 1fr; }
+  .clickup-export-actions > * { min-height: 46px; }
+  .clickup-pro-banner { align-items: stretch; flex-direction: column; }
+  .clickup-pro-banner .secondary-button { width: 100%; }
+  .clickup-pro-modal { padding: 27px 20px 22px; }
+  .site-footer-compact { margin-top: 15px; padding: 20px 18px 24px; }
+  .compact-footer-nav { gap: 10px 15px; }
+}
+
+@media print {
+  @page { margin: 14mm; }
+  body * { visibility: hidden !important; }
+  .clickup-export-card, .clickup-export-card * { visibility: visible !important; }
+  .clickup-export-card { background: #fff; border: 0; box-shadow: none; left: 0; margin: 0; padding: 0; position: absolute; top: 0; width: 100%; }
+  .clickup-export-actions { display: none !important; }
+  .clickup-export-card .clickup-print-watermark { color: #8c6313; display: block; font-size: 11px; margin-top: 18px; text-align: center; }
+  .clickup-message { break-inside: avoid; }
+  .clickup-digest { break-inside: avoid; }
 }

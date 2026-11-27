@@ -271,6 +271,7 @@ function safeFilename(value: string): string {
 export default function ClickUpChatExporter() {
   const [token, setToken] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
+  const [showManualWorkspace, setShowManualWorkspace] = useState(false);
   const [proxyBaseUrl, setProxyBaseUrl] = useState("");
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
@@ -280,6 +281,7 @@ export default function ClickUpChatExporter() {
   const [licenseKey, setLicenseKey] = useState("");
   const [organizationId, setOrganizationId] = useState(DEFAULT_ORGANIZATION_ID);
   const [isPro, setIsPro] = useState(false);
+  const [proModalOpen, setProModalOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -300,6 +302,15 @@ export default function ClickUpChatExporter() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (!proModalOpen) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setProModalOpen(false);
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [proModalOpen]);
+
   const selectedChannel = channels.find((channel) => channel.id === channelId);
   const exportMessages = useMemo(
     () => (isPro ? messages : messages.slice(-FREE_MESSAGE_LIMIT)),
@@ -307,35 +318,19 @@ export default function ClickUpChatExporter() {
   );
   const hasMore = Boolean(cursor);
 
-  async function loadWorkspaces() {
-    if (!token.trim()) {
-      setError("Enter your ClickUp Personal API Token first.");
-      return;
-    }
-    setBusy("workspaces");
-    setError("");
-    setNotice("");
-    try {
-      const payload = await clickUpFetch("/api/v2/team", token.trim(), proxyBaseUrl);
-      const items = responseItems(payload, "teams");
-      const found = items
-        .filter(isRecord)
-        .map((team) => ({
-          id: asString(team.id),
-          name: asString(team.name) || `Workspace ${asString(team.id)}`,
-        }))
-        .filter((team) => team.id);
-      setWorkspaces(found);
-      if (!found.length) setNotice("No workspaces were returned; enter a Workspace ID directly.");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not load workspaces.");
-    } finally {
-      setBusy("");
-    }
+  async function fetchChannelsForWorkspace(id: string): Promise<Channel[]> {
+    const payload = await clickUpFetch(
+      `/api/v3/workspaces/${encodeURIComponent(id)}/chat/channels?limit=50&include_closed=true`,
+      token.trim(),
+      proxyBaseUrl,
+    );
+    return responseItems(payload, "channels")
+      .map(normalizeChannel)
+      .filter((channel): channel is Channel => channel !== null);
   }
 
-  async function loadChannels() {
-    if (!token.trim() || !workspaceId.trim()) {
+  async function loadChannelsForWorkspace(id: string) {
+    if (!token.trim() || !id.trim()) {
       setError("Enter your ClickUp token and Workspace ID first.");
       return;
     }
@@ -347,15 +342,9 @@ export default function ClickUpChatExporter() {
     setMessages([]);
     setCursor(null);
     setDigest("");
+    setWorkspaceId(id.trim());
     try {
-      const payload = await clickUpFetch(
-        `/api/v3/workspaces/${encodeURIComponent(workspaceId.trim())}/chat/channels?limit=50&include_closed=true`,
-        token.trim(),
-        proxyBaseUrl,
-      );
-      const found = responseItems(payload, "channels")
-        .map(normalizeChannel)
-        .filter((channel): channel is Channel => channel !== null);
+      const found = await fetchChannelsForWorkspace(id.trim());
       setChannels(found);
       if (!found.length) setNotice("No channels were found for this workspace.");
     } catch (cause) {
@@ -365,8 +354,56 @@ export default function ClickUpChatExporter() {
     }
   }
 
-  async function loadFirstMessages() {
-    if (!selectedChannel || !workspaceId.trim()) return;
+  async function connectAndLoadChannels() {
+    if (!token.trim()) {
+      setError("Enter your ClickUp Personal API Token first.");
+      return;
+    }
+    setBusy("connecting");
+    setError("");
+    setNotice("");
+    setShowManualWorkspace(false);
+    setWorkspaces([]);
+    setWorkspaceId("");
+    setChannels([]);
+    setChannelId("");
+    setMessages([]);
+    setCursor(null);
+    setDigest("");
+    try {
+      const payload = await clickUpFetch("/api/v2/team", token.trim(), proxyBaseUrl);
+      const items = responseItems(payload, "teams");
+      const found = items
+        .filter(isRecord)
+        .map((team) => ({
+          id: asString(team.id),
+          name: asString(team.name) || `Workspace ${asString(team.id)}`,
+        }))
+        .filter((team) => team.id);
+      setWorkspaces(found);
+      if (found.length === 1) {
+        setBusy("channels");
+        setWorkspaceId(found[0].id);
+        const foundChannels = await fetchChannelsForWorkspace(found[0].id);
+        setChannels(foundChannels);
+        if (!foundChannels.length) setNotice("No channels were found for this workspace.");
+      } else if (found.length > 1) {
+        setNotice("Choose a workspace to load its channels.");
+      } else {
+        setShowManualWorkspace(true);
+        setNotice("No workspaces were returned. Enter a Workspace ID to continue.");
+      }
+    } catch (cause) {
+      setShowManualWorkspace(true);
+      setError(cause instanceof Error ? cause.message : "Could not load workspaces.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function loadFirstMessages(nextChannelId: string) {
+    if (!nextChannelId || !workspaceId.trim()) return;
+    setChannelId(nextChannelId);
     setBusy("messages");
     setError("");
     setNotice("");
@@ -377,7 +414,7 @@ export default function ClickUpChatExporter() {
       const page = await fetchMessagePage(
         token.trim(),
         workspaceId.trim(),
-        selectedChannel.id,
+        nextChannelId,
         proxyBaseUrl,
       );
       const sorted = uniqueMessages(page.messages);
@@ -481,6 +518,7 @@ export default function ClickUpChatExporter() {
       window.localStorage.setItem(LICENSE_STORAGE_KEY, licenseKey.trim());
       setLicenseKey(licenseKey.trim());
       setIsPro(true);
+      setProModalOpen(false);
       setNotice("Pro unlocked. Full pagination and export are now available in this browser.");
     } catch (cause) {
       setError(
@@ -547,61 +585,56 @@ export default function ClickUpChatExporter() {
   return (
     <div className="clickup-page">
       <header className="article-header clickup-intro">
-        <p className="eyebrow">Private ClickUp Chat export</p>
+        <p className="eyebrow">Private, browser-based export</p>
         <h1>Export ClickUp Chat to PDF, Markdown &amp; CSV</h1>
         <p className="intro-copy">
-          Fetch a channel from ClickUp and prepare a transcript locally in your browser. Filekind does not store your
-          chat messages or API token.
+          Choose a channel, preview messages, then save a transcript. Your ClickUp token stays in this tab.
         </p>
       </header>
 
-      <section className="tool-panel clickup-panel" aria-labelledby="connect-heading">
-        <div className="panel-heading">
+      <section className="clickup-step-card" aria-labelledby="connect-heading">
+        <div className="clickup-step-heading">
+          <span className="clickup-step-number" aria-hidden="true">1</span>
           <div>
             <p className="eyebrow">Step 1</p>
-            <h2 id="connect-heading">Connect to your workspace</h2>
+            <h2 id="connect-heading">Connect</h2>
+            <p className="clickup-step-description">Use a ClickUp Personal API Token to find your workspaces.</p>
           </div>
-          <span className={`clickup-plan-badge${isPro ? " is-pro" : ""}`}>{isPro ? "Pro" : "Free trial"}</span>
+          <span className={`clickup-plan-badge${isPro ? " is-pro" : ""}`}>{isPro ? "Pro" : "Free"}</span>
         </div>
-        <div className="clickup-fields">
-          <label>
-            <span className="field-label">ClickUp Personal API Token</span>
-            <input
-              className="text-input"
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(event) => setToken(event.target.value)}
-              placeholder="pk_..."
-            />
-          </label>
-          <label>
-            <span className="field-label">Workspace ID</span>
-            <input
-              className="text-input"
-              value={workspaceId}
-              onChange={(event) => setWorkspaceId(event.target.value)}
-              placeholder="Enter Workspace ID"
-            />
-          </label>
-        </div>
-        <div className="clickup-actions">
-          <button className="secondary-button" type="button" onClick={loadWorkspaces} disabled={Boolean(busy)}>
-            {busy === "workspaces" ? "Loading workspaces…" : "Fetch workspaces"}
-          </button>
-          <button className="primary-button" type="button" onClick={loadChannels} disabled={Boolean(busy)}>
-            {busy === "channels" ? "Loading channels…" : "Load channels"}
-          </button>
-        </div>
-        {workspaces.length > 0 && (
+        <label className="clickup-token-field">
+          <span className="field-label">ClickUp Personal API Token</span>
+          <input
+            className="text-input"
+            type="password"
+            autoComplete="off"
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            placeholder="pk_..."
+          />
+        </label>
+        <button
+          className="primary-button clickup-connect-button"
+          type="button"
+          onClick={connectAndLoadChannels}
+          disabled={Boolean(busy)}
+        >
+          {busy === "connecting"
+            ? "Finding workspaces…"
+            : busy === "channels"
+              ? "Loading channels…"
+              : "Connect & Load Channels"}
+        </button>
+        {workspaces.length > 1 && (
           <label className="clickup-workspace-select">
-            <span className="field-label">Choose a workspace</span>
+            <span className="field-label">Workspace</span>
             <select
               className="select-input"
               value={workspaces.some((workspace) => workspace.id === workspaceId) ? workspaceId : ""}
-              onChange={(event) => setWorkspaceId(event.target.value)}
+              onChange={(event) => void loadChannelsForWorkspace(event.target.value)}
+              disabled={Boolean(busy)}
             >
-              <option value="" disabled>Select workspace ID</option>
+              <option value="" disabled>Choose a workspace</option>
               {workspaces.map((workspace) => (
                 <option key={workspace.id} value={workspace.id}>
                   {workspace.name} · {workspace.id}
@@ -610,10 +643,35 @@ export default function ClickUpChatExporter() {
             </select>
           </label>
         )}
+        {!showManualWorkspace ? (
+          <button className="clickup-text-button" type="button" onClick={() => setShowManualWorkspace(true)}>
+            Use a Workspace ID instead
+          </button>
+        ) : (
+          <div className="clickup-manual-workspace">
+            <label>
+              <span className="field-label">Workspace ID</span>
+              <input
+                className="text-input"
+                value={workspaceId}
+                onChange={(event) => setWorkspaceId(event.target.value)}
+                placeholder="Enter Workspace ID"
+              />
+            </label>
+            <button
+              className="secondary-button"
+              type="button"
+              onClick={() => void loadChannelsForWorkspace(workspaceId)}
+              disabled={Boolean(busy) || !workspaceId.trim()}
+            >
+              {busy === "channels" ? "Loading channels…" : "Load this workspace"}
+            </button>
+          </div>
+        )}
         <details className="clickup-proxy">
-          <summary>Having a CORS issue? Configure a trusted proxy</summary>
+          <summary>Advanced: Custom CORS proxy</summary>
           <label>
-            <span className="field-label">Proxy base URL (optional)</span>
+            <span className="field-label">Proxy base URL</span>
             <input
               className="text-input"
               type="url"
@@ -628,115 +686,110 @@ export default function ClickUpChatExporter() {
             does not provide or operate a proxy.
           </p>
         </details>
-        <p className="small-note clickup-security-note">
-          Your token stays in this tab and is never saved by Filekind. Requests go to ClickUp, or to the proxy URL you
-          choose. Review ClickUp permissions before using a token.
-        </p>
       </section>
 
       {channels.length > 0 && (
-        <section className="tool-panel clickup-panel" aria-labelledby="channel-heading">
-          <div className="panel-heading">
+        <section className="clickup-step-card" aria-labelledby="channel-heading">
+          <div className="clickup-step-heading">
+            <span className="clickup-step-number" aria-hidden="true">2</span>
             <div>
               <p className="eyebrow">Step 2</p>
-              <h2 id="channel-heading">Choose a chat channel</h2>
+              <h2 id="channel-heading">Choose a channel</h2>
+              <p className="clickup-step-description">Channels and direct messages from your workspace.</p>
             </div>
           </div>
-          <label>
-            <span className="field-label">Channel</span>
-            <select className="select-input clickup-select" value={channelId} onChange={(event) => {
-              setChannelId(event.target.value);
-              setMessages([]);
-              setCursor(null);
-              setDigest("");
-            }}>
-              <option value="">Select a channel</option>
+          <label className="clickup-channel-field">
+            <span className="field-label">Channel or direct message</span>
+            <select
+              className="select-input clickup-select"
+              value={channelId}
+              onChange={(event) => {
+                const nextChannelId = event.target.value;
+                setChannelId(nextChannelId);
+                setMessages([]);
+                setCursor(null);
+                setDigest("");
+                if (nextChannelId) void loadFirstMessages(nextChannelId);
+              }}
+            >
+              <option value="">Select a channel or DM</option>
               {channels.map((channel) => (
-                <option key={channel.id} value={channel.id}>
-                  {channel.name} · {channel.id}
-                </option>
+                <option key={channel.id} value={channel.id}>{channel.name}</option>
               ))}
             </select>
           </label>
-          <button
-            className="primary-button clickup-load-messages"
-            type="button"
-            onClick={loadFirstMessages}
-            disabled={!channelId || Boolean(busy)}
-          >
-            {busy === "messages" ? "Loading messages…" : "Load channel messages"}
-          </button>
+          {selectedChannel ? (
+            <div className="clickup-preview">
+              <div className="clickup-preview-heading">
+                <h3>{selectedChannel.name}</h3>
+                <span>{busy === "messages" ? "Loading…" : `${exportMessages.length} messages`}</span>
+              </div>
+              {!isPro && messages.length > 0 && (
+                <p className="clickup-trial-note">Free preview · latest {FREE_MESSAGE_LIMIT} messages</p>
+              )}
+              {exportMessages.length > 0 ? (
+                <div className="clickup-transcript" aria-label="Message preview">
+                  {exportMessages.map((message, index) => (
+                    <article className="clickup-message" key={`${message.id}-${index}`}>
+                      <header>
+                        <strong>{message.sender}</strong>
+                        <time
+                          dateTime={
+                            message.timestamp !== "Unknown time" &&
+                            !Number.isNaN(Date.parse(message.timestamp))
+                              ? message.timestamp
+                              : undefined
+                          }
+                        >
+                          {message.timestamp}
+                        </time>
+                      </header>
+                      <p>{message.body || "(empty message)"}</p>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="clickup-empty-preview">
+                  {busy === "messages" ? "Fetching the latest messages…" : "No messages to preview yet."}
+                </p>
+              )}
+              {isPro && hasMore && (
+                <div className="clickup-pagination">
+                  <button className="secondary-button" type="button" onClick={loadNextPage} disabled={Boolean(busy)}>
+                    {busy === "messages" ? "Loading…" : `Load next ${CLICKUP_PAGE_SIZE}`}
+                  </button>
+                  <button className="clickup-text-button" type="button" onClick={loadAllMessages} disabled={Boolean(busy)}>
+                    {busy === "all-messages" ? "Fetching all pages…" : "Load all messages"}
+                  </button>
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="clickup-empty-preview">Connect to a workspace to see its channels and direct messages.</p>
+          )}
         </section>
       )}
 
       {selectedChannel && messages.length > 0 && (
-        <section className="tool-panel clickup-panel clickup-result" aria-labelledby="transcript-heading">
-          <div className="panel-heading">
+        <section className="clickup-step-card clickup-export-card" aria-labelledby="export-heading">
+          <div className="clickup-step-heading">
+            <span className="clickup-step-number" aria-hidden="true">3</span>
             <div>
               <p className="eyebrow">Step 3</p>
-              <h2 id="transcript-heading">{selectedChannel.name}</h2>
-              <p className="small-note">
-                {exportMessages.length} message{exportMessages.length === 1 ? "" : "s"} ready
-                {!isPro && ` · Free preview is limited to the latest ${FREE_MESSAGE_LIMIT}`}
+              <h2 id="export-heading">Export transcript</h2>
+              <p className="clickup-step-description">
+                {exportMessages.length} message{exportMessages.length === 1 ? "" : "s"} from {selectedChannel.name}
               </p>
             </div>
-            {!isPro && <span className="clickup-trial-mark">FREE TRIAL</span>}
           </div>
-
-          {!isPro && (
-            <p className="clickup-trial-note">
-              Free preview and exports include up to the latest 25 messages. Upgrade to Pro to paginate and export the
-              full channel.
-            </p>
-          )}
-
           <div className="clickup-export-actions">
-            <button className="primary-button" type="button" onClick={exportMarkdown}>Download Markdown</button>
-            <button className="secondary-button" type="button" onClick={exportCsv}>Download CSV</button>
-            <button className="secondary-button" type="button" onClick={printTranscript}>Print / Save as PDF</button>
+            <button className="primary-button" type="button" onClick={printTranscript}>Printable / Save as PDF</button>
+            <button className="secondary-button" type="button" onClick={exportMarkdown}>Markdown (.md)</button>
+            <button className="secondary-button" type="button" onClick={exportCsv}>CSV (.csv)</button>
           </div>
-
-          {isPro && hasMore && (
-            <div className="clickup-pagination">
-              <button className="secondary-button" type="button" onClick={loadNextPage} disabled={Boolean(busy)}>
-                {busy === "messages" ? "Loading…" : `Load next ${CLICKUP_PAGE_SIZE} messages`}
-              </button>
-              <button className="secondary-button" type="button" onClick={loadAllMessages} disabled={Boolean(busy)}>
-                {busy === "all-messages" ? "Fetching all pages…" : "Fetch all remaining messages"}
-              </button>
-            </div>
-          )}
-          {isPro && !hasMore && (
-            <p className="small-note clickup-end-note">All available channel messages are loaded.</p>
-          )}
-
-          <div className="clickup-transcript" aria-label="Message preview">
-            {exportMessages.map((message, index) => (
-              <article className="clickup-message" key={`${message.id}-${index}`}>
-                <header>
-                  <strong>{message.sender}</strong>
-                  <time
-                    dateTime={
-                      message.timestamp !== "Unknown time" &&
-                      !Number.isNaN(Date.parse(message.timestamp))
-                        ? message.timestamp
-                        : undefined
-                    }
-                  >
-                    {message.timestamp}
-                  </time>
-                </header>
-                <p>{message.body || "(empty message)"}</p>
-              </article>
-            ))}
-          </div>
-
-          <div className="clickup-digest">
-            <strong>SHA-256</strong>
-            <p>
-              {digest || "A digest is calculated for the exact transcript payload when you export or print."}
-            </p>
-            {digest && <small>            Hash covers the exact exported transcript payload before its hash footer.</small>}
+          <div className="clickup-digest" aria-live="polite">
+            <span>SHA-256</span>
+            <code>{digest || "Calculated when you export"}</code>
           </div>
           <p className="clickup-print-only clickup-print-watermark">
             {isPro ? "" : "Free trial export · Up to 25 latest messages · Filekind"}
@@ -744,82 +797,104 @@ export default function ClickUpChatExporter() {
         </section>
       )}
 
-      <section className="tool-panel clickup-panel clickup-license" aria-labelledby="pro-heading">
-        <div className="panel-heading">
-          <div>
-            <p className="eyebrow">Free: latest 25 messages · Pro: full channel</p>
-            <h2 id="pro-heading">{isPro ? "Pro is unlocked" : "Unlock full-channel exports"}</h2>
-          </div>
+      <section className={`clickup-pro-banner${isPro ? " is-pro" : ""}`}>
+        <div>
+          <strong>{isPro ? "Full channel access is unlocked" : "Need the full conversation?"}</strong>
+          <p>
+            {isPro
+              ? "Pro is active in this browser."
+              : "Unlock full-channel pagination and exports with a Pro Pass."}
+          </p>
         </div>
-        <p className="small-note">
-          Validate a Polar License Key to unlock cursor pagination and full exports. Your key is checked by Polar and,
-          after approval, saved in this browser&apos;s local storage so Pro remains unlocked on this device.
-          This static, browser-only feature gate is not server-enforced.
-        </p>
-        {!isPro && (
-          <form className="clickup-license-form" onSubmit={validateLicense}>
-            <label>
-              <span className="field-label">Polar License Key</span>
-              <input
-                className="text-input"
-                type="password"
-                autoComplete="off"
-                value={licenseKey}
-                onChange={(event) => setLicenseKey(event.target.value)}
-                placeholder="Enter your license key"
-              />
-            </label>
-            <label>
-              <span className="field-label">Polar Organization ID</span>
-              <input
-                className="text-input"
-                value={organizationId}
-                onChange={(event) => setOrganizationId(event.target.value)}
-                placeholder="Organization ID"
-              />
-            </label>
-            <div className="clickup-actions">
-              <button className="primary-button" type="submit" disabled={Boolean(busy)}>
-                {busy === "license" ? "Validating…" : "Validate License Key"}
-              </button>
-              <a className="secondary-button clickup-buy-link" href={CHECKOUT_URL} target="_blank" rel="noreferrer">
-                Buy Pro Pass
-              </a>
-            </div>
-          </form>
-        )}
-        {isPro && (
+        {isPro ? (
           <button
-            className="secondary-button"
+            className="clickup-text-button"
             type="button"
             onClick={() => {
-              window.localStorage.removeItem(LICENSE_STORAGE_KEY);
-              setLicenseKey("");
-              setIsPro(false);
-              setMessages((current) => current.slice(-FREE_MESSAGE_LIMIT));
+              try {
+                window.localStorage.removeItem(LICENSE_STORAGE_KEY);
+                setLicenseKey("");
+                setIsPro(false);
+                setMessages((current) => current.slice(-FREE_MESSAGE_LIMIT));
+              } catch {
+                setError("Could not remove the saved license from this browser.");
+              }
             }}
           >
-            Remove saved license from this browser
+            Remove saved license
+          </button>
+        ) : (
+          <button className="secondary-button" type="button" onClick={() => setProModalOpen(true)}>
+            Unlock Full Channel (Pro)
           </button>
         )}
       </section>
 
-      {error && <p className="message error" role="alert">{error}</p>}
+      {error && !proModalOpen && <p className="message error" role="alert">{error}</p>}
       {notice && <p className="message success" role="status">{notice}</p>}
 
-      <section className="info-panel seo-content clickup-faq">
-        <h2>Private, browser-based ClickUp Chat exports</h2>
-        <p>
-          Channel messages are fetched in your browser from the ClickUp API and formatted on your device. Filekind
-          does not upload or retain chat data. ClickUp receives your API requests; a custom proxy, if configured, can
-          also see the token and response.
-        </p>
-        <p>
-          Markdown and CSV downloads include a SHA-256 digest calculated with the browser&apos;s Web Crypto API over
-          the exported transcript content. The printable transcript can be saved as PDF from your browser&apos;s print
-          dialog.
-        </p>
-      </section>
+      {proModalOpen && (
+        <div className="clickup-modal-backdrop" onMouseDown={(event) => {
+          if (event.target === event.currentTarget) setProModalOpen(false);
+        }}>
+          <section
+            className="clickup-pro-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pro-modal-heading"
+            aria-describedby="pro-modal-description"
+          >
+            <button
+              className="clickup-modal-close"
+              type="button"
+              aria-label="Close Pro unlock dialog"
+              onClick={() => setProModalOpen(false)}
+            >
+              ×
+            </button>
+            <p className="eyebrow">ClickUp Chat · Pro</p>
+            <h2 id="pro-modal-heading">Unlock the full channel</h2>
+            <p id="pro-modal-description" className="clickup-step-description">
+              Get full message pagination and export. Your messages stay in your browser.
+            </p>
+            <a className="secondary-button clickup-buy-link" href={CHECKOUT_URL} target="_blank" rel="noreferrer">
+              Buy Pro Pass
+            </a>
+            <div className="clickup-modal-divider"><span>or enter your key</span></div>
+            <form className="clickup-license-form" onSubmit={validateLicense}>
+              <label>
+                <span className="field-label">License Key</span>
+              <input
+                className="text-input"
+                  type="password"
+                  autoComplete="off"
+                  value={licenseKey}
+                  onChange={(event) => setLicenseKey(event.target.value)}
+                  placeholder="Enter your Polar License Key"
+              />
+              </label>
+              {!DEFAULT_ORGANIZATION_ID && (
+                <label>
+                  <span className="field-label">Organization ID</span>
+                  <input
+                    className="text-input"
+                    value={organizationId}
+                    onChange={(event) => setOrganizationId(event.target.value)}
+                    placeholder="Enter your Polar Organization ID"
+                  />
+                </label>
+              )}
+              {error && <p className="message error" role="alert">{error}</p>}
+              <button className="primary-button" type="submit" disabled={busy === "license"}>
+                {busy === "license" ? "Validating…" : "Validate License Key"}
+              </button>
+            </form>
+            <p className="clickup-modal-note">
+              License checks run in your browser. The Pro unlock is stored on this device and is not server-enforced.
+            </p>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

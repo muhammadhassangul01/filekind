@@ -80,10 +80,12 @@ export default function ToolLayout({
   children,
   active,
   breadcrumbs,
+  compactFooter = false,
 }: {
   children: React.ReactNode;
   active: NavKey;
   breadcrumbs?: Crumb[];
+  compactFooter?: boolean;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const crumbs = breadcrumbs ?? defaultCrumbs[active] ?? [homeCrumb];
@@ -119,7 +121,7 @@ export default function ToolLayout({
         <Breadcrumbs items={crumbs} />
         {children}
       </main>
-      <SiteFooter />
+      <SiteFooter compact={compactFooter} />
     </>
   );
 }
