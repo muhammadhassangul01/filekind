@@ -721,7 +721,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; line-height: 1.
 .clickup-pagination { align-items: center; border-top: 1px solid #edf0f5; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; padding-top: 13px; }
 .clickup-pagination .secondary-button { min-height: 38px; }
 .clickup-export-card { margin-top: 18px; }
-.clickup-export-actions { display: grid; gap: 10px; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 23px; }
+.clickup-export-actions { display: grid; gap: 14px; grid-template-columns: repeat(3,minmax(0,1fr)); margin-top: 23px; }
 .clickup-export-actions > * { align-items: center; display: inline-flex; justify-content: center; min-height: 50px; text-align: center; width: 100%; }
 .clickup-digest { align-items: center; background: #f8fafd; border: 1px solid #edf0f5; border-radius: 8px; display: grid; gap: 5px 14px; grid-template-columns: auto minmax(0,1fr); margin-top: 17px; padding: 11px 13px; }
 .clickup-digest > span { color: var(--muted); font-size: 11px; font-weight: 800; letter-spacing: .06em; }

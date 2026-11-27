@@ -7,6 +7,13 @@ type JsonRecord = Record<string, unknown>;
 type Workspace = {
   id: string;
   name: string;
+  members: WorkspaceMember[];
+};
+
+type WorkspaceMember = {
+  id: string;
+  name: string;
+  email: string;
 };
 
 type Channel = {
@@ -22,6 +29,7 @@ type ChannelPage = {
 type ChatMessage = {
   id: string;
   sender: string;
+  senderId: string;
   timestamp: string;
   body: string;
 };
@@ -47,6 +55,41 @@ function asString(value: unknown): string {
   return typeof value === "string" || typeof value === "number"
     ? String(value)
     : "";
+}
+
+function normalizeMember(value: unknown): WorkspaceMember | null {
+  if (!isRecord(value)) return null;
+  const profile = isRecord(value.user)
+    ? value.user
+    : isRecord(value.member)
+      ? value.member
+      : value;
+  const id = asString(profile.id ?? value.user_id ?? value.id);
+  if (!id) return null;
+  const email = asString(profile.email);
+  const fullName = [asString(profile.first_name), asString(profile.last_name)]
+    .filter(Boolean)
+    .join(" ");
+  const name =
+    asString(profile.username ?? profile.full_name ?? profile.name) ||
+    fullName ||
+    email ||
+    `User ${id}`;
+  return { id, name, email };
+}
+
+function workspaceMembers(value: JsonRecord): WorkspaceMember[] {
+  if (!Array.isArray(value.members)) return [];
+  const byId = new Map<string, WorkspaceMember>();
+  for (const entry of value.members) {
+    const member = normalizeMember(entry);
+    if (member) byId.set(member.id, member);
+  }
+  return Array.from(byId.values());
+}
+
+function memberDirectory(members: WorkspaceMember[]): Record<string, WorkspaceMember> {
+  return Object.fromEntries(members.map((member) => [member.id, member]));
 }
 
 function responseItems(payload: unknown, key: string): unknown[] {
@@ -85,7 +128,11 @@ function messageTimestamp(message: ChatMessage): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-function normalizeMessage(value: unknown, index: number): ChatMessage | null {
+function normalizeMessage(
+  value: unknown,
+  index: number,
+  members: Record<string, WorkspaceMember>,
+): ChatMessage | null {
   if (!isRecord(value)) return null;
   const user = isRecord(value.user) ? value.user : {};
   const sender = isRecord(value.sender) ? value.sender : {};
@@ -98,17 +145,43 @@ function normalizeMessage(value: unknown, index: number): ChatMessage | null {
         ? asString(content.text ?? content.markdown ?? content.plain_text) ||
           JSON.stringify(content)
         : "";
+  const senderId = asString(
+    value.user_id ??
+      value.sender_id ??
+      user.id ??
+      sender.id ??
+      createdBy.id,
+  );
+  const member = senderId ? members[senderId] : undefined;
+  const inlineSender = asString(
+    user.username ??
+      user.name ??
+      sender.username ??
+      sender.name ??
+      createdBy.username ??
+      createdBy.name ??
+      user.email ??
+      sender.email ??
+      value.sender,
+  );
   const normalizedSender =
-    asString(user.username ?? user.name ?? sender.username ?? sender.name ?? createdBy.username ?? createdBy.name) ||
-    asString(value.user_id ?? value.sender_id) ||
-    "Unknown sender";
+    (inlineSender &&
+    inlineSender !== senderId &&
+    inlineSender !== `User ${senderId}`
+      ? inlineSender
+      : "") ||
+    member?.name ||
+    (senderId ? `User ${senderId}` : "Unknown sender");
   const timestamp = normalizeTimestamp(
     value.date ?? value.date_created ?? value.created_at ?? value.timestamp,
   );
 
   return {
-    id: asString(value.id ?? value.message_id) || `${timestamp}:${normalizedSender}:${body}:${index}`,
+    id:
+      asString(value.id ?? value.message_id) ||
+      `${timestamp}:${senderId}:${normalizedSender}:${body}:${index}`,
     sender: normalizedSender,
+    senderId,
     timestamp,
     body,
   };
@@ -165,6 +238,7 @@ async function fetchMessagePage(
   workspaceId: string,
   channelId: string,
   proxyBaseUrl: string,
+  members: Record<string, WorkspaceMember>,
   cursor?: string | null,
 ): Promise<MessagePage> {
   const query = new URLSearchParams({
@@ -180,7 +254,7 @@ async function fetchMessagePage(
   const items = responseItems(payload, "messages");
   return {
     messages: items
-      .map(normalizeMessage)
+      .map((item, index) => normalizeMessage(item, index, members))
       .filter((message): message is ChatMessage => message !== null),
     nextCursor: nextCursor(payload),
   };
@@ -194,7 +268,17 @@ function uniqueMessages(messages: ChatMessage[]): ChatMessage[] {
       seen.add(message.id);
       return true;
     })
-    .sort((a, b) => messageTimestamp(a) - messageTimestamp(b));
+    .sort(
+      (a, b) =>
+        messageTimestamp(a) - messageTimestamp(b) ||
+        compareText(a.id, b.id) ||
+        compareText(a.senderId, b.senderId) ||
+        compareText(a.body, b.body),
+    );
+}
+
+function compareText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
 }
 
 function escapeCsv(value: string): string {
@@ -210,7 +294,7 @@ function markdownPayload(
 ): string {
   const rows = messages.map(
     (message) =>
-      `### ${message.sender} — ${message.timestamp}\n\n${message.body || "_(empty message)_"}\n`,
+      `### ${message.sender}${message.senderId ? ` (User ID: ${message.senderId})` : ""} — ${message.timestamp}\n\n${message.body || "_(empty message)_"}\n`,
   );
   const trialNote = isTrial
     ? `> FREE TRIAL: Up to the latest ${FREE_MESSAGE_LIMIT} messages.\n\n`
@@ -224,16 +308,16 @@ function csvPayload(
   isTrial: boolean,
 ): string {
   const rows = [
-    ["Channel", "Sender", "Timestamp", "Message"].map(escapeCsv).join(","),
+    ["Channel", "Sender", "Sender ID", "Timestamp", "Message"].map(escapeCsv).join(","),
     ...messages.map((message) =>
-      [channelName, message.sender, message.timestamp, message.body]
+      [channelName, message.sender, message.senderId, message.timestamp, message.body]
         .map(escapeCsv)
         .join(","),
     ),
   ];
   if (isTrial) {
     rows.push(
-      ["Free trial note", `Up to the latest ${FREE_MESSAGE_LIMIT} messages`, "", ""]
+      ["Free trial note", `Up to the latest ${FREE_MESSAGE_LIMIT} messages`, "", "", ""]
         .map(escapeCsv)
         .join(","),
     );
@@ -280,6 +364,9 @@ export default function ClickUpChatExporter() {
   const [showManualWorkspace, setShowManualWorkspace] = useState(false);
   const [proxyBaseUrl, setProxyBaseUrl] = useState("");
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [senderDirectory, setSenderDirectory] = useState<
+    Record<string, WorkspaceMember>
+  >({});
   const [channels, setChannels] = useState<Channel[]>([]);
   const [channelCursor, setChannelCursor] = useState<string | null>(null);
   const [channelId, setChannelId] = useState("");
@@ -347,6 +434,32 @@ export default function ClickUpChatExporter() {
     };
   }
 
+  async function loadSenderDirectory(workspace?: Workspace) {
+    let members = workspace?.members ?? [];
+    if (members.length === 0) {
+      try {
+        const payload = await clickUpFetch(
+          "/api/v2/user",
+          token.trim(),
+          proxyBaseUrl,
+        );
+        const user = isRecord(payload) && isRecord(payload.user)
+          ? normalizeMember(payload.user)
+          : isRecord(payload) && isRecord(payload.data)
+            ? normalizeMember(payload.data)
+            : normalizeMember(payload);
+        if (user) {
+          members = [user];
+        } else {
+          setNotice("ClickUp did not return member details; unmatched senders will show their user IDs.");
+        }
+      } catch {
+        setNotice("Could not load member names; unmatched senders will show their user IDs.");
+      }
+    }
+    setSenderDirectory(memberDirectory(members));
+  }
+
   async function loadChannelsForWorkspace(id: string) {
     if (!token.trim() || !id.trim()) {
       setError("Enter your ClickUp token and Workspace ID first.");
@@ -363,6 +476,9 @@ export default function ClickUpChatExporter() {
     setDigest("");
     setWorkspaceId(id.trim());
     try {
+      await loadSenderDirectory(
+        workspaces.find((workspace) => workspace.id === id.trim()),
+      );
       const page = await fetchChannelsForWorkspace(id.trim());
       setChannels(page.channels);
       setChannelCursor(page.nextCursor);
@@ -384,6 +500,7 @@ export default function ClickUpChatExporter() {
     setNotice("");
     setShowManualWorkspace(false);
     setWorkspaces([]);
+    setSenderDirectory({});
     setWorkspaceId("");
     setChannels([]);
     setChannelCursor(null);
@@ -399,12 +516,14 @@ export default function ClickUpChatExporter() {
         .map((team) => ({
           id: asString(team.id),
           name: asString(team.name) || `Workspace ${asString(team.id)}`,
+          members: workspaceMembers(team),
         }))
         .filter((team) => team.id);
       setWorkspaces(found);
       if (found.length === 1) {
         setBusy("channels");
         setWorkspaceId(found[0].id);
+        await loadSenderDirectory(found[0]);
         const page = await fetchChannelsForWorkspace(found[0].id);
         setChannels(page.channels);
         setChannelCursor(page.nextCursor);
@@ -464,6 +583,7 @@ export default function ClickUpChatExporter() {
         workspaceId.trim(),
         nextChannelId,
         proxyBaseUrl,
+        senderDirectory,
       );
       const sorted = uniqueMessages(page.messages);
       setMessages(isPro ? sorted : sorted.slice(-FREE_MESSAGE_LIMIT));
@@ -487,6 +607,7 @@ export default function ClickUpChatExporter() {
         workspaceId.trim(),
         selectedChannel.id,
         proxyBaseUrl,
+        senderDirectory,
         cursor,
       );
       setMessages((current) => uniqueMessages([...current, ...page.messages]));
@@ -517,6 +638,7 @@ export default function ClickUpChatExporter() {
           workspaceId.trim(),
           selectedChannel.id,
           proxyBaseUrl,
+          senderDirectory,
           activeCursor,
         );
         added += page.messages.length;
@@ -781,7 +903,7 @@ export default function ClickUpChatExporter() {
             <div className="clickup-preview">
               <div className="clickup-preview-heading">
                 <h3>{selectedChannel.name}</h3>
-                <span>{busy === "messages" ? "Loading…" : `${exportMessages.length} messages`}</span>
+                <span>{busy === "messages" ? "Loading…" : "Latest messages"}</span>
               </div>
               {!isPro && messages.length > 0 && (
                 <p className="clickup-trial-note">Free preview · latest {FREE_MESSAGE_LIMIT} messages</p>
@@ -836,9 +958,7 @@ export default function ClickUpChatExporter() {
             <div>
               <p className="eyebrow">Step 3</p>
               <h2 id="export-heading">Export transcript</h2>
-              <p className="clickup-step-description">
-                {exportMessages.length} message{exportMessages.length === 1 ? "" : "s"} from {selectedChannel.name}
-              </p>
+              <p className="clickup-step-description">Ready to export · {selectedChannel.name}</p>
             </div>
           </div>
           <div className="clickup-export-actions">

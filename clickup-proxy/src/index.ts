@@ -3,6 +3,7 @@ const CLICKUP_ORIGIN = "https://api.clickup.com";
 const MAX_CURSOR_LENGTH = 2048;
 
 const workspacePath = /^\/api\/v2\/team$/;
+const currentUserPath = /^\/api\/v2\/user$/;
 const channelsPath =
   /^\/api\/v3\/workspaces\/[A-Za-z0-9_-]{1,128}\/chat\/channels$/;
 const messagesPath =
@@ -46,7 +47,7 @@ function hasOnlyQueryKeys(url: URL, allowed: string[]): boolean {
 }
 
 function isAllowedTarget(url: URL): boolean {
-  if (workspacePath.test(url.pathname)) {
+  if (workspacePath.test(url.pathname) || currentUserPath.test(url.pathname)) {
     return url.search === "";
   }
 
