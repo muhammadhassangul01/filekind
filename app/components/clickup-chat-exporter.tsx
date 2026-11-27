@@ -644,7 +644,7 @@ export default function ClickUpChatExporter() {
           </label>
         )}
         {!showManualWorkspace ? (
-          <button className="clickup-text-button" type="button" onClick={() => setShowManualWorkspace(true)}>
+          <button className="clickup-text-button clickup-workspace-fallback-link" type="button" onClick={() => setShowManualWorkspace(true)}>
             Use a Workspace ID instead
           </button>
         ) : (
