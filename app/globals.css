@@ -694,6 +694,7 @@ h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; line-height: 1.
 .clickup-manual-workspace { align-items: end; display: grid; gap: 12px; grid-template-columns: minmax(0,1fr) auto; margin-top: 17px; max-width: 600px; }
 .clickup-manual-workspace .secondary-button { min-width: 180px; }
 .clickup-text-button { background: transparent; border: 0; color: var(--blue); cursor: pointer; font-size: 14px; font-weight: 700; padding: 9px 0; text-align: left; }
+.clickup-channel-more { margin-top: 6px; }
 .clickup-workspace-fallback-link { padding-left: 8px; }
 .clickup-text-button:hover { color: var(--blue-dark); text-decoration: underline; text-underline-offset: 3px; }
 .clickup-proxy { border-top: 1px solid #edf0f5; margin-top: 20px; padding-top: 15px; }

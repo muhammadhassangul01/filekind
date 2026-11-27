@@ -14,6 +14,11 @@ type Channel = {
   name: string;
 };
 
+type ChannelPage = {
+  channels: Channel[];
+  nextCursor: string | null;
+};
+
 type ChatMessage = {
   id: string;
   sender: string;
@@ -47,6 +52,7 @@ function asString(value: unknown): string {
 function responseItems(payload: unknown, key: string): unknown[] {
   if (Array.isArray(payload)) return payload;
   if (!isRecord(payload)) return [];
+  if (Array.isArray(payload.data)) return payload.data;
   if (Array.isArray(payload[key])) return payload[key];
   if (isRecord(payload.data) && Array.isArray(payload.data[key])) {
     return payload.data[key];
@@ -275,6 +281,7 @@ export default function ClickUpChatExporter() {
   const [proxyBaseUrl, setProxyBaseUrl] = useState("");
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
+  const [channelCursor, setChannelCursor] = useState<string | null>(null);
   const [channelId, setChannelId] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
@@ -318,15 +325,26 @@ export default function ClickUpChatExporter() {
   );
   const hasMore = Boolean(cursor);
 
-  async function fetchChannelsForWorkspace(id: string): Promise<Channel[]> {
+  async function fetchChannelsForWorkspace(
+    id: string,
+    cursor?: string | null,
+  ): Promise<ChannelPage> {
+    const query = new URLSearchParams({
+      limit: "50",
+      include_closed: "true",
+    });
+    if (cursor) query.set("cursor", cursor);
     const payload = await clickUpFetch(
-      `/api/v3/workspaces/${encodeURIComponent(id)}/chat/channels?limit=50&include_closed=true`,
+      `/api/v3/workspaces/${encodeURIComponent(id)}/chat/channels?${query.toString()}`,
       token.trim(),
       proxyBaseUrl,
     );
-    return responseItems(payload, "channels")
-      .map(normalizeChannel)
-      .filter((channel): channel is Channel => channel !== null);
+    return {
+      channels: responseItems(payload, "channels")
+        .map(normalizeChannel)
+        .filter((channel): channel is Channel => channel !== null),
+      nextCursor: nextCursor(payload),
+    };
   }
 
   async function loadChannelsForWorkspace(id: string) {
@@ -338,15 +356,17 @@ export default function ClickUpChatExporter() {
     setError("");
     setNotice("");
     setChannels([]);
+    setChannelCursor(null);
     setChannelId("");
     setMessages([]);
     setCursor(null);
     setDigest("");
     setWorkspaceId(id.trim());
     try {
-      const found = await fetchChannelsForWorkspace(id.trim());
-      setChannels(found);
-      if (!found.length) setNotice("No channels were found for this workspace.");
+      const page = await fetchChannelsForWorkspace(id.trim());
+      setChannels(page.channels);
+      setChannelCursor(page.nextCursor);
+      if (!page.channels.length) setNotice("No channels were found for this workspace.");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load channels.");
     } finally {
@@ -366,6 +386,7 @@ export default function ClickUpChatExporter() {
     setWorkspaces([]);
     setWorkspaceId("");
     setChannels([]);
+    setChannelCursor(null);
     setChannelId("");
     setMessages([]);
     setCursor(null);
@@ -384,9 +405,10 @@ export default function ClickUpChatExporter() {
       if (found.length === 1) {
         setBusy("channels");
         setWorkspaceId(found[0].id);
-        const foundChannels = await fetchChannelsForWorkspace(found[0].id);
-        setChannels(foundChannels);
-        if (!foundChannels.length) setNotice("No channels were found for this workspace.");
+        const page = await fetchChannelsForWorkspace(found[0].id);
+        setChannels(page.channels);
+        setChannelCursor(page.nextCursor);
+        if (!page.channels.length) setNotice("No channels were found for this workspace.");
       } else if (found.length > 1) {
         setNotice("Choose a workspace to load its channels.");
       } else {
@@ -396,6 +418,32 @@ export default function ClickUpChatExporter() {
     } catch (cause) {
       setShowManualWorkspace(true);
       setError(cause instanceof Error ? cause.message : "Could not load workspaces.");
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function loadNextChannels() {
+    if (!channelCursor || !workspaceId.trim()) return;
+    setBusy("channels");
+    setError("");
+    setNotice("");
+    try {
+      const page = await fetchChannelsForWorkspace(workspaceId.trim(), channelCursor);
+      setChannels((current) => {
+        const seenIds = new Set(current.map((channel) => channel.id));
+        return [
+          ...current,
+          ...page.channels.filter((channel) => {
+            if (seenIds.has(channel.id)) return false;
+            seenIds.add(channel.id);
+            return true;
+          }),
+        ];
+      });
+      setChannelCursor(page.nextCursor);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load more channels.");
     } finally {
       setBusy("");
     }
@@ -681,9 +729,10 @@ export default function ClickUpChatExporter() {
             />
           </label>
           <p className="small-note">
-            The proxy must forward <code>/api/v2/</code> and <code>/api/v3/</code> requests to ClickUp and allow
-            browser CORS. Only use a proxy you trust: it receives your ClickUp token and the API response. Filekind
-            does not provide or operate a proxy.
+            Enter only the Worker base URL, for example{" "}
+            <code>https://filekind-clickup-chat-proxy.your-account.workers.dev</code>. This tool appends the original
+            ClickUp <code>/api/…</code> path; do not add a path prefix or <code>?url=…</code>. Only use a proxy you
+            trust: it receives your ClickUp token and API response.
           </p>
         </details>
       </section>
@@ -718,6 +767,16 @@ export default function ClickUpChatExporter() {
               ))}
             </select>
           </label>
+          {channelCursor && (
+            <button
+              className="clickup-text-button clickup-channel-more"
+              type="button"
+              onClick={loadNextChannels}
+              disabled={Boolean(busy)}
+            >
+              {busy === "channels" ? "Loading channels…" : "Load more channels"}
+            </button>
+          )}
           {selectedChannel ? (
             <div className="clickup-preview">
               <div className="clickup-preview-heading">
