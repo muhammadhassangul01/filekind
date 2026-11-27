@@ -78,6 +78,14 @@ const featureCards = [
     meta: "PNG or JPEG \u00b7 Individual images or ZIP",
     cta: "Save images",
   },
+  {
+    href: "/clickup-chat-to-pdf",
+    eyebrow: "ClickUp Chat → Transcript",
+    title: "ClickUp Chat to PDF",
+    description: "Export ClickUp channel messages to a printable PDF, Markdown, or CSV transcript.",
+    meta: "Browser-based · 25-message free preview · SHA-256",
+    cta: "Export ClickUp Chat",
+  },
 ];
 
 const taskLinks = guideLinks.slice(0, 8);
@@ -86,12 +94,12 @@ const homeFaqs = [
   {
     question: "Is Filekind free to use?",
     answer:
-      "Yes. Every tool is free with no signup, no watermark, and no usage counter. The tools run in your browser, so there is no account system at all.",
+      "Image and PDF tools are free with no signup or watermark. The ClickUp Chat exporter has a free 25-message preview and an optional Pro pass for full-channel exports.",
   },
   {
     question: "Do you upload my images or PDFs?",
     answer:
-      "No. Files are read and processed on your device with JavaScript. Nothing is sent to a server, which means private documents stay private and the tools keep working offline after the page has loaded.",
+      "Images and PDFs are read and processed on your device. ClickUp Chat messages are fetched in your browser from ClickUp and formatted locally; Filekind does not store them. A custom proxy, if you choose one, can see the API request and response.",
   },
   {
     question: "Which file formats are supported?",

@@ -20,13 +20,16 @@ export default function SiteFooter() {
       </div>
       <div className="footer-bottom">
         <p>
-          Filekind works entirely in your browser. Images and PDFs are never uploaded, and every tool is free with no
-          signup or watermark.
+          Image and PDF tools process files in your browser. ClickUp Chat exports are also formatted locally; chat data
+          is fetched from ClickUp and is not stored by Filekind.
         </p>
         <p className="footer-meta">
           <span>© 2026 Filekind</span>
           <Link href="/about">About</Link>
           <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/refund">Refunds</Link>
+          <a href="mailto:support@filekind.tech">Support</a>
           <Link href="/analytics">Analytics</Link>
           <Link href="/directory">Site directory</Link>
           <Link href="/glossary">Glossary</Link>

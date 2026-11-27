@@ -32,8 +32,9 @@ export default function PrivacyPage() {
           <p className="eyebrow">Privacy</p>
           <h1>Privacy policy</h1>
           <p className="intro-copy">
-            Your files are processed in your browser and are never uploaded. This page explains the only data that is
-            recorded, which is limited anonymous usage counting.
+            Your image and PDF files are processed in your browser and are never uploaded to Filekind. ClickUp Chat
+            data is fetched from ClickUp and formatted locally; this page explains those requests and the limited
+            anonymous usage counts Filekind records.
           </p>
           <p className="article-meta">
             Last updated <time dateTime={updated}>{updated}</time>
@@ -74,6 +75,21 @@ export default function PrivacyPage() {
             </p>
           </section>
 
+          <section className="article-section" aria-labelledby="clickup-chat">
+            <h2 id="clickup-chat">ClickUp Chat data and license validation</h2>
+            <p>
+              The ClickUp Chat exporter sends your API token and requested workspace or channel API calls from your
+              browser to ClickUp. Returned messages are held in the page while you preview or export them; Filekind
+              does not upload or store chat content or your ClickUp token. If you enter a custom proxy URL, that
+              proxy receives your token and API responses and its own privacy practices apply.
+            </p>
+            <p>
+              If you validate a Pro license, the license key and organization ID are sent to Polar for validation.
+              After Polar grants the key, the key is saved in this browser&apos;s local storage to remember the unlock.
+              Remove it using the tool&apos;s license control or clear this browser&apos;s site data.
+            </p>
+          </section>
+
           <section className="article-section" aria-labelledby="hosting">
             <h2 id="hosting">Hosting and delivery</h2>
             <p>
@@ -87,21 +103,22 @@ export default function PrivacyPage() {
           <section className="article-section" aria-labelledby="third-parties">
             <h2 id="third-parties">Third parties</h2>
             <p>
-              Filekind loads no third-party analytics, ads, social widgets, or external fonts. The only network
-              requests the site makes are for its own pages and, optionally, the anonymous usage endpoint described
-              above.
+              Filekind loads no third-party ads, social widgets, or external fonts. In addition to its own pages and
+              optional anonymous usage events, the ClickUp Chat exporter contacts ClickUp and, when you validate a
+              license, Polar. These requests are initiated only when you use those features.
             </p>
           </section>
 
           <section className="article-section" aria-labelledby="choices">
             <h2 id="choices">Your choices</h2>
             <p>
-              You can block the optional usage endpoint in your browser, use the site in private browsing, or simply
-              turn JavaScript off for the analytics endpoint. Every tool still works locally when analytics is
-              blocked, because processing never depends on the network.
+              You can avoid the optional usage endpoint by blocking it in your browser. Image and PDF processing
+              works locally, but the ClickUp Chat exporter needs network access to ClickUp, and optional Pro
+              validation needs access to Polar.
             </p>
             <p className="tool-links">
               <Link href="/about">About Filekind</Link> · <Link href="/directory">Site directory</Link> ·{" "}
+              <a href="mailto:support@filekind.tech">support@filekind.tech</a> ·{" "}
               <a href="https://github.com/muhammadhassangul01/filekind/issues">Questions or feedback</a>
             </p>
           </section>

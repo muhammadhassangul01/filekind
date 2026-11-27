@@ -15,6 +15,7 @@ export const toolLinks: SiteLink[] = [
   { href: "/compress-pdf", label: "Compress PDF" },
   { href: "/rotate-pdf", label: "Rotate PDF" },
   ...extraTools.map((tool) => ({ href: `/${tool.path}`, label: tool.label })),
+  { href: "/clickup-chat-to-pdf", label: "ClickUp Chat to PDF" },
 ];
 
 export const converterLinks: SiteLink[] = [
@@ -146,6 +147,8 @@ export const contentPaths: string[] = [
   ...comparisonLinks.map((link) => link.href),
   "/about",
   "/privacy",
+  "/terms",
+  "/refund",
 ];
 
 const imageToolHrefs = new Set(["/compress-image", "/resize-image", "/convert-image", "/images-to-pdf", "/pdf-to-images", ...extraTools.map((tool) => `/${tool.path}`)]);
@@ -163,7 +166,7 @@ export const footerColumns: { heading: string; links: SiteLink[] }[] = [
   },
   {
     heading: "Learn",
-    links: [...hubLinks, ...guideLinks.slice(0, 8)],
+    links: [...hubLinks, { href: "/clickup-chat-to-pdf", label: "ClickUp Chat to PDF" }, ...guideLinks.slice(0, 8)],
   },
   {
     heading: "Reference",
@@ -175,6 +178,8 @@ export const footerColumns: { heading: string; links: SiteLink[] }[] = [
       { href: "/compare", label: "All comparisons" },
       { href: "/about", label: "About Filekind" },
       { href: "/privacy", label: "Privacy" },
+      { href: "/terms", label: "Terms" },
+      { href: "/refund", label: "Refunds" },
     ],
   },
 ];
