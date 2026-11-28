@@ -772,9 +772,22 @@ export default function ClickUpChatExporter() {
           </div>
           <span className={`clickup-plan-badge${isPro ? " is-pro" : ""}`}>{isPro ? "Pro" : "Free"}</span>
         </div>
-        <label className="clickup-token-field">
-          <span className="field-label">ClickUp Personal API Token</span>
+        <div className="clickup-token-field">
+          <div className="clickup-token-field-heading">
+            <label className="field-label" htmlFor="clickup-personal-token">
+              ClickUp Personal API Token
+            </label>
+            <a
+              className="clickup-token-help-link"
+              href="https://app.clickup.com/settings/apps"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Get API token in ClickUp →
+            </a>
+          </div>
           <input
+            id="clickup-personal-token"
             className="text-input"
             type="password"
             autoComplete="off"
@@ -782,7 +795,10 @@ export default function ClickUpChatExporter() {
             onChange={(event) => setToken(event.target.value)}
             placeholder="pk_..."
           />
-        </label>
+          <p className="clickup-token-helper">
+            Personal tokens start with <code>pk_</code>. Filekind doesn’t save yours; it’s used from this browser tab for ClickUp requests.
+          </p>
+        </div>
         <button
           className="primary-button clickup-connect-button"
           type="button"

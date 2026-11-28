@@ -688,6 +688,11 @@ h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; line-height: 1.
 .clickup-plan-badge { background: #fff5dc; border-radius: 999px; color: #8c6313; flex: 0 0 auto; font-size: 11px; font-weight: 800; letter-spacing: .06em; padding: 7px 11px; }
 .clickup-plan-badge.is-pro { background: #eaf8ef; color: #217346; }
 .clickup-token-field, .clickup-workspace-select, .clickup-channel-field { display: block; max-width: 540px; }
+.clickup-token-field-heading { align-items: baseline; display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between; margin-bottom: 7px; }
+.clickup-token-field-heading .field-label { margin: 0; }
+.clickup-token-help-link { color: var(--blue); font-size: 13px; font-weight: 700; text-decoration: none; }
+.clickup-token-help-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.clickup-token-helper { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 8px 0 0; }
 .clickup-token-field .text-input, .clickup-workspace-select .select-input, .clickup-channel-field .select-input { max-width: none; }
 .clickup-connect-button { margin-top: 14px; max-width: 290px; width: auto; }
 .clickup-workspace-select { margin-top: 20px; }
