@@ -925,26 +925,36 @@ export default function ClickUpChatExporter() {
                 <p className="clickup-trial-note">Free preview · latest {FREE_MESSAGE_LIMIT} messages</p>
               )}
               {exportMessages.length > 0 ? (
-                <div className="clickup-transcript" aria-label="Message preview">
-                  {exportMessages.map((message, index) => (
-                    <article className="clickup-message" key={`${message.id}-${index}`}>
-                      <header>
-                        <strong>{message.sender}</strong>
-                        <time
-                          dateTime={
-                            message.timestamp !== "Unknown time" &&
-                            !Number.isNaN(Date.parse(message.timestamp))
-                              ? message.timestamp
-                              : undefined
-                          }
-                        >
-                          {message.timestamp}
-                        </time>
-                      </header>
-                      <p>{message.body || "(empty message)"}</p>
-                    </article>
-                  ))}
-                </div>
+                <>
+                  <div className="clickup-transcript" aria-label="Message preview">
+                    {exportMessages.map((message, index) => (
+                      <article className="clickup-message" key={`${message.id}-${index}`}>
+                        <header>
+                          <strong>{message.sender}</strong>
+                          <time
+                            dateTime={
+                              message.timestamp !== "Unknown time" &&
+                              !Number.isNaN(Date.parse(message.timestamp))
+                                ? message.timestamp
+                                : undefined
+                            }
+                          >
+                            {message.timestamp}
+                          </time>
+                        </header>
+                        <p>{message.body || "(empty message)"}</p>
+                      </article>
+                    ))}
+                  </div>
+                  {!isPro &&
+                    exportMessages.length === FREE_MESSAGE_LIMIT &&
+                    hasMore && (
+                      <aside className="clickup-pro-availability">
+                        <strong>More available with Pro</strong>
+                        <p>Unlock the full channel history to export the rest of this conversation.</p>
+                      </aside>
+                    )}
+                </>
               ) : (
                 <p className="clickup-empty-preview">
                   {busy === "messages" ? "Fetching the latest messages…" : "No messages to preview yet."}

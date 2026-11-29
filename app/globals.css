@@ -778,10 +778,28 @@ h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; line-height: 1.
 @media print {
   @page { margin: 14mm; }
   body * { visibility: hidden !important; }
-  .clickup-export-card, .clickup-export-card * { visibility: visible !important; }
-  .clickup-export-card { background: #fff; border: 0; box-shadow: none; left: 0; margin: 0; padding: 0; position: absolute; top: 0; width: 100%; }
+  .clickup-page > * { display: none !important; }
+  .clickup-page > section[aria-labelledby="channel-heading"],
+  .clickup-page > .clickup-export-card { display: block !important; }
+  .clickup-page > section[aria-labelledby="channel-heading"],
+  .clickup-export-card,
+  .clickup-page > section[aria-labelledby="channel-heading"] *,
+  .clickup-export-card * { visibility: visible !important; }
+  .clickup-page > section[aria-labelledby="channel-heading"],
+  .clickup-export-card { background: #fff; border: 0; box-shadow: none; margin: 0; padding: 0; position: static; width: 100%; }
+  .clickup-page > section[aria-labelledby="channel-heading"] { margin-bottom: 12px; }
+  .clickup-page > section[aria-labelledby="channel-heading"] .clickup-step-heading,
+  .clickup-channel-field,
+  .clickup-channel-more,
+  .clickup-pagination { display: none !important; }
+  .clickup-preview { border: 0; margin: 0; padding: 0; }
+  .clickup-transcript,
+  .clickup-preview,
+  .clickup-step-card { height: auto !important; max-height: none !important; overflow: visible !important; }
   .clickup-export-actions { display: none !important; }
   .clickup-export-card .clickup-print-watermark { color: #8c6313; display: block; font-size: 11px; margin-top: 18px; text-align: center; }
-  .clickup-message { break-inside: avoid; }
+  .clickup-message { break-inside: auto; overflow: visible !important; page-break-inside: auto; }
+  .clickup-message p { overflow: visible !important; }
+  .clickup-pro-availability { break-inside: avoid; }
   .clickup-digest { break-inside: avoid; }
 }
