@@ -8,6 +8,7 @@ import { breadcrumbSchema, type Crumb } from "@/lib/seo";
 
 export type NavKey =
   | "home"
+  | "clickup"
   | "compressor"
   | "resize"
   | "converter"
@@ -25,6 +26,7 @@ export type NavKey =
   | "info";
 
 const navItems = [
+  { href: "/", label: "ClickUp Chat", key: "clickup" as const, match: ["clickup", "home"] },
   { href: "/image-tools", label: "Image tools", key: "info" as const, match: ["info", "compressor", "resize", "converter", "images-pdf", "pdf-images"] },
   { href: "/pdf-tools", label: "PDF tools", key: "pdf-tools" as const, match: ["pdf-tools", "merge-pdf", "split-pdf", "compress-pdf", "rotate-pdf"] },
   { href: "/guides", label: "Guides", key: "guides" as const, match: ["guides"] },
@@ -34,6 +36,7 @@ const navItems = [
 const homeCrumb: Crumb = { name: "Home", href: "/" };
 
 const defaultCrumbs: Partial<Record<NavKey, Crumb[]>> = {
+  clickup: [homeCrumb],
   compressor: [homeCrumb, { name: "Compress image" }],
   resize: [homeCrumb, { name: "Resize image" }],
   converter: [homeCrumb, { name: "Convert image" }],

@@ -5,7 +5,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://filekind.t
 export const SITE_NAME = "Filekind";
 export const SITE_TITLE = "Free Image and PDF Tools Online";
 export const SITE_DESCRIPTION =
-  "Free browser tools to compress, resize, and convert images and to build or unbundle PDFs. Files stay on your device: no upload, no signup, no watermark.";
+  "Export ClickUp channel messages to PDF, Markdown, or CSV privately in your browser.";
 export const DEFAULT_OG_IMAGE = "/og.png";
 export const SITE_LANGUAGE = "en";
 
