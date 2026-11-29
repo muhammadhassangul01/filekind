@@ -779,14 +779,11 @@ h2 { font-size: clamp(24px, 3vw, 32px); letter-spacing: -.045em; line-height: 1.
   @page { margin: 14mm; }
   body * { visibility: hidden !important; }
   .clickup-page > * { display: none !important; }
+  .clickup-page > section[aria-labelledby="channel-heading"] { display: block !important; }
   .clickup-page > section[aria-labelledby="channel-heading"],
-  .clickup-page > .clickup-export-card { display: block !important; }
-  .clickup-page > section[aria-labelledby="channel-heading"],
-  .clickup-export-card,
-  .clickup-page > section[aria-labelledby="channel-heading"] *,
-  .clickup-export-card * { visibility: visible !important; }
-  .clickup-page > section[aria-labelledby="channel-heading"],
-  .clickup-export-card { background: #fff; border: 0; box-shadow: none; margin: 0; padding: 0; position: static; width: 100%; }
+  .clickup-page > section[aria-labelledby="channel-heading"] * { visibility: visible !important; }
+  .clickup-page > section[aria-labelledby="channel-heading"] { background: #fff; border: 0; box-shadow: none; margin: 0; padding: 0; position: static; width: 100%; }
+  .clickup-export-card { display: none !important; }
   .clickup-page > section[aria-labelledby="channel-heading"] { margin-bottom: 12px; }
   .clickup-page > section[aria-labelledby="channel-heading"] .clickup-step-heading,
   .clickup-channel-field,
